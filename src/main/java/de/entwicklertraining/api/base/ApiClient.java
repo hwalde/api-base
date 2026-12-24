@@ -382,16 +382,9 @@ public abstract class ApiClient {
 
         String method = request.getHttpMethod().toUpperCase();
         switch (method) {
-            case "POST" -> {
-                if (request.getContentType().startsWith("multipart/form-data")) {
-                    byte[] bodyBytes = request.getBodyBytes();
-                    builder.POST(HttpRequest.BodyPublishers.ofByteArray(bodyBytes));
-                } else {
-                    builder.POST(HttpRequest.BodyPublishers.ofString(request.getBody()));
-                }
-            }
             case "GET" -> builder.GET();
             case "DELETE" -> builder.DELETE();
+            case "POST", "PUT", "PATCH" -> builder.method(method, bodyPublisher(request));
             default -> throw new ApiClientException("Unsupported HTTP method: " + method);
         }
 
@@ -1785,6 +1778,15 @@ public abstract class ApiClient {
     // New Streaming Methods for 2.1.0
     // ---------------------------------------
     
+    /** The request body; a request without one (some POST actions have none) is sent with an empty body. */
+    private static HttpRequest.BodyPublisher bodyPublisher(ApiRequest<?> request) {
+        if (request.getContentType().startsWith("multipart/form-data")) {
+            return HttpRequest.BodyPublishers.ofByteArray(request.getBodyBytes());
+        }
+        String body = request.getBody();
+        return body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body);
+    }
+
     /**
      * Executes a streaming request asynchronously without retry.
      * This method is used internally by the new execute methods.
@@ -1952,16 +1954,9 @@ public abstract class ApiClient {
         // Set HTTP method
         String method = request.getHttpMethod().toUpperCase();
         switch (method) {
-            case "POST" -> {
-                if (request.getContentType().startsWith("multipart/form-data")) {
-                    byte[] bodyBytes = request.getBodyBytes();
-                    builder.POST(HttpRequest.BodyPublishers.ofByteArray(bodyBytes));
-                } else {
-                    builder.POST(HttpRequest.BodyPublishers.ofString(request.getBody()));
-                }
-            }
             case "GET" -> builder.GET();
             case "DELETE" -> builder.DELETE();
+            case "POST", "PUT", "PATCH" -> builder.method(method, bodyPublisher(request));
             default -> throw new StreamingException("Unsupported HTTP method for streaming: " + method);
         }
         
